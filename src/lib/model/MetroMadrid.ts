@@ -4,16 +4,40 @@ import GraphClass from '../graphs/GraphClass'
 import Station from './Station'
 import Line from './Line'
 
+type Walk = { distance: number; walkingMinutes: number }
+type LongTransfer = Walk & { station: number; lines: string[] }
+type Transfer = { fromLine: string; toLine: string; walk?: Walk }
+type Step = {
+  station: Station
+  segment: { line: string; from: Station; to: Station } | null
+  transfer: Transfer | null
+  walk: (Walk & { to: Station }) | null
+}
+
 export default class MetroMadrid extends Metro {
   public distancesGraph: WeightedGraph
+  private walks = new Map<string, Walk>()
+  private longTransfers: LongTransfer[]
 
   /* eslint-disable @typescript-eslint/no-explicit-any */
-  constructor(distances: Array<any>, stations: Array<Station>, lines: Array<Line>) {
+  constructor(
+    distances: Array<any>,
+    stations: Array<Station>,
+    lines: Array<Line>,
+    longTransfers: LongTransfer[] = [],
+  ) {
     super(stations, lines)
+    this.longTransfers = longTransfers
     const n = stations.length
     this.distancesGraph = new WeightedGraph(GraphClass.UNDIRECTED, n)
     distances.forEach((distance: any) => {
       this.distancesGraph.connect(distance.source, distance.destination, distance.distance)
+      if (distance.walkingMinutes !== undefined) {
+        this.walks.set(this.edgeKey(distance.source, distance.destination), {
+          distance: distance.distance,
+          walkingMinutes: distance.walkingMinutes,
+        })
+      }
     })
   }
 
@@ -21,17 +45,15 @@ export default class MetroMadrid extends Metro {
     source: Station,
     destination: Station,
   ): {
-    path: Array<{
-      station: Station
-      segment: { line: string; from: Station; to: Station } | null
-      transfer: { fromLine: string; toLine: string } | null
-    }>
+    path: Step[]
     distance: number
+    duration: number
   } {
     if (source.getId() === destination.getId()) {
       return {
-        path: [{ station: source, segment: null, transfer: null }],
+        path: [{ station: source, segment: null, transfer: null, walk: null }],
         distance: 0,
+        duration: 0,
       }
     }
 
@@ -39,20 +61,34 @@ export default class MetroMadrid extends Metro {
       source.getId(),
       destination.getId(),
     )
-    const path: Array<{
-      station: Station
-      segment: { line: string; from: Station; to: Station } | null
-      transfer: { fromLine: string; toLine: string } | null
-    }> = []
+    const path: Step[] = []
 
     let currentLine: string | null = null
+    let walkingDistance = 0
+    let walkingMinutes = 0
+    let transferDistance = 0
 
     for (let i = 0; i < stationIds.length; i++) {
       const currentStation = this.getStationById(stationIds[i])
-      let transferInfo: { fromLine: string; toLine: string } | null = null
+      let transferInfo: Transfer | null = null
 
       if (i < stationIds.length - 1) {
         const nextStation = this.getStationById(stationIds[i + 1])
+        const walk = this.walks.get(this.edgeKey(currentStation.getId(), nextStation.getId()))
+        if (walk) {
+          walkingDistance += walk.distance
+          walkingMinutes += walk.walkingMinutes
+          path.push({
+            station: currentStation,
+            segment: currentLine
+              ? { line: currentLine, from: currentStation, to: currentStation }
+              : null,
+            transfer: null,
+            walk: { ...walk, to: nextStation },
+          })
+          currentLine = null
+          continue
+        }
         const commonLines = this.findCommonLines(currentStation, nextStation)
         if (commonLines.length === 0) {
           throw new Error(
@@ -60,10 +96,26 @@ export default class MetroMadrid extends Metro {
           )
         }
 
-        const line = commonLines[0]!
+        const line: string =
+          currentLine && commonLines.includes(currentLine) ? currentLine : commonLines[0]!
 
         if (currentLine && currentLine !== line) {
           transferInfo = { fromLine: currentLine, toLine: line }
+          const longTransfer = this.longTransfers.find(
+            (transfer) =>
+              transfer.station === currentStation.getId() &&
+              transfer.lines.includes(currentLine!) &&
+              transfer.lines.includes(line),
+          )
+          if (longTransfer) {
+            const walk = {
+              distance: longTransfer.distance,
+              walkingMinutes: longTransfer.walkingMinutes,
+            }
+            transferInfo.walk = walk
+            transferDistance += walk.distance
+            walkingMinutes += walk.walkingMinutes
+          }
         }
 
         currentLine = line
@@ -72,17 +124,29 @@ export default class MetroMadrid extends Metro {
           station: currentStation,
           segment: { line, from: currentStation, to: nextStation },
           transfer: transferInfo,
+          walk: null,
         })
       } else {
         path.push({
           station: currentStation,
-          segment: { line: currentLine!, from: currentStation, to: currentStation },
+          segment: currentLine
+            ? { line: currentLine, from: currentStation, to: currentStation }
+            : null,
           transfer: null,
+          walk: null,
         })
       }
     }
 
-    return { path, distance }
+    return {
+      path,
+      distance: distance + transferDistance,
+      duration: Math.ceil((distance - walkingDistance) / 500 + walkingMinutes),
+    }
+  }
+
+  private edgeKey(source: number, destination: number): string {
+    return [source, destination].sort((a, b) => a - b).join(':')
   }
 
   private findCommonLines(station1: Station, station2: Station): Array<string> {

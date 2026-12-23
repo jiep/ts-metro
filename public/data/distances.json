@@ -1573,5 +1573,17 @@
         "source": 269,
         "destination": 93,
         "distance": 3590
+    },
+    {
+        "source": 1,
+        "destination": 94,
+        "distance": 250,
+        "walkingMinutes": 4
+    },
+    {
+        "source": 172,
+        "destination": 199,
+        "distance": 300,
+        "walkingMinutes": 5
     }
 ]

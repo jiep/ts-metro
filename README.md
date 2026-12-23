@@ -11,6 +11,11 @@
 
 https://ts-metro.netlify.app
 
+Routes minimize the graph's distance. The displayed journey time is an estimate based on
+30 km/h for train travel plus the indicated walking times; it excludes waiting times and
+ordinary transfers. Long-transfer distances and times are approximate. Walking between
+platforms at the same station is added to the displayed total after the route is selected.
+
 ### Desktop view
 
 <p align="center">

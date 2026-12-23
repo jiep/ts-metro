@@ -6,6 +6,8 @@
       :lines="lines" 
       :is-last="stations.length - 1 === i" 
       :currentLine="station.segment?.line")
+    .border-l-2.border-dotted.border-gray-500.py-2.px-4.text-sm.text-gray-700(v-if="station.walk")
+      | 🚶 A pie hasta {{ station.walk.to.getName() }}: {{ station.walk.distance }} m, aprox. {{ station.walk.walkingMinutes }} min
 </template>
 
 <script lang="ts">

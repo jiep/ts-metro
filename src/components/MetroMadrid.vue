@@ -25,7 +25,8 @@
         .flex.flex-col(class="md:h-full md:overflow-y-auto")
           StatsItem.bg-gray-50(:from="metro.getStationById(selectedOrigin).getName()",
                     :to="metro.getStationById(selectedDestiny).getName()",
-                    :distance="distance")
+                    :distance="distance",
+                    :duration="duration")
           section.flex.flex-col.border-t.border-gray-300.pt-8(class="md:h-full md:overflow-y-auto")
             StationList(:stations="shortestPath", :lines="linesConfig")
       section.flex.flex-col.justify-center.items-center.text-center(class="md:h-full", v-else)
@@ -65,6 +66,7 @@ export default defineComponent({
       shortestPath: new Array<any>(),
       linesConfig: new Map<any, any>(),
       distance: 0,
+      duration: 0,
       clicked: false,
       sameStations: false,
       isLoading: false,
@@ -75,12 +77,14 @@ export default defineComponent({
       fetch('/data/stations.json'),
       fetch('/data/distances.json'),
       fetch('/data/lines.json'),
+      fetch('/data/long-transfers.json'),
     ])
 
     const dataStations = await responses[0].json()
     const stations = dataStations.map((x: any) => new Station(x.id, x.name, x.lines))
     const distances = await responses[1].json()
     const dataLines = await responses[2].json()
+    const longTransfers = await responses[3].json()
     const lines = dataLines.map((x: any) => new Line(x.name, x.bgColor, x.textColor, x.borderColor))
     lines.forEach((x: Line) =>
       this.linesConfig.set(x.getName(), {
@@ -89,7 +93,7 @@ export default defineComponent({
         borderColor: x.getBorderColor(),
       }),
     )
-    this.metro = new MetroMadrid(distances, stations, lines)
+    this.metro = new MetroMadrid(distances, stations, lines, longTransfers)
     this.stations = stations.sort((a: Station, b: Station) =>
       a.getName().localeCompare(b.getName()),
     )
@@ -105,12 +109,17 @@ export default defineComponent({
         this.isLoading = true
         const stationOrigin: Station = this.metro.getStationById(this.selectedOrigin)
         const stationDestination: Station = this.metro.getStationById(this.selectedDestiny)
-        const { path, distance } = this.metro.getShortestPath(stationOrigin, stationDestination)
+        const { path, distance, duration } = this.metro.getShortestPath(
+          stationOrigin,
+          stationDestination,
+        )
         this.distance = distance
+        this.duration = duration
         this.shortestPath = path.map((step: any) => ({
           station: step.station,
           segment: step.segment,
           transfer: step.transfer,
+          walk: step.walk,
         }))
         this.isLoading = false
       }
