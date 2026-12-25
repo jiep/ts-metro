@@ -23,7 +23,7 @@
     "@types/jsdom": "30.0.0",
     "@types/node": "24.19.5",
     "@vitejs/plugin-vue": "6.1.2",
-    "@vitest/eslint-plugin": "1.6.28",
+    "@vitest/eslint-plugin": "1.6.29",
     "@vue/eslint-config-prettier": "10.2.0",
     "@vue/eslint-config-typescript": "14.9.0",
     "@vue/language-plugin-pug": "3.4.4",
