@@ -17,6 +17,7 @@ type Step = {
 export default class MetroMadrid extends Metro {
   public distancesGraph: WeightedGraph
   private walks = new Map<string, Walk>()
+  private lineDistances = new Map<string, number>()
   private longTransfers: LongTransfer[]
 
   /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -32,6 +33,12 @@ export default class MetroMadrid extends Metro {
     this.distancesGraph = new WeightedGraph(GraphClass.UNDIRECTED, n)
     distances.forEach((distance: any) => {
       this.distancesGraph.connect(distance.source, distance.destination, distance.distance)
+      if (distance.line !== undefined) {
+        this.lineDistances.set(
+          `${this.edgeKey(distance.source, distance.destination)}:${distance.line}`,
+          distance.distance,
+        )
+      }
       if (distance.walkingMinutes !== undefined) {
         this.walks.set(this.edgeKey(distance.source, distance.destination), {
           distance: distance.distance,
@@ -64,7 +71,7 @@ export default class MetroMadrid extends Metro {
     const path: Step[] = []
 
     let currentLine: string | null = null
-    let walkingDistance = 0
+    let railDistance = 0
     let walkingMinutes = 0
     let transferDistance = 0
 
@@ -76,7 +83,6 @@ export default class MetroMadrid extends Metro {
         const nextStation = this.getStationById(stationIds[i + 1])
         const walk = this.walks.get(this.edgeKey(currentStation.getId(), nextStation.getId()))
         if (walk) {
-          walkingDistance += walk.distance
           walkingMinutes += walk.walkingMinutes
           path.push({
             station: currentStation,
@@ -134,6 +140,9 @@ export default class MetroMadrid extends Metro {
         }
 
         currentLine = line
+        railDistance +=
+          this.lineDistances.get(`${this.edgeKey(currentStation.getId(), nextStation.getId())}:${line}`) ??
+          this.distancesGraph.getWeight(currentStation.getId(), nextStation.getId())
 
         path.push({
           station: currentStation,
@@ -156,7 +165,7 @@ export default class MetroMadrid extends Metro {
     return {
       path,
       distance: distance + transferDistance,
-      duration: Math.ceil((distance - walkingDistance) / 500 + walkingMinutes),
+      duration: Math.ceil(railDistance / 500 + walkingMinutes),
     }
   }
 

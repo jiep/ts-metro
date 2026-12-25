@@ -81,6 +81,31 @@ describe('Metro Madrid', () => {
     })
 
     it.each([
+      [168, 199],
+      [199, 168],
+    ])('uses the line 3 distance between Moncloa and Argüelles from %i to %i', (from, to) => {
+      const route = metro.getShortestPath(metro.getStationById(from), metro.getStationById(to))
+      expect(route.path.slice(0, -1).map(step => step.segment?.line)).to.deep.equal(['3', '3', '3'])
+      expect(route.duration).to.equal(4)
+    })
+
+    it.each([
+      ['1', 0, 1, 2],
+      ['1', 1, 0, 2],
+      ['2', 0, 1, 1],
+      ['2', 1, 0, 1],
+    ])('uses line %s distance in both directions', (line, from, to, duration) => {
+      const fixtureStations = [new Station(0, 'A', [line]), new Station(1, 'B', [line])]
+      const fixture = new MetroMadrid([
+        { source: 0, destination: 1, distance: 501, line: '1' },
+        { source: 1, destination: 0, distance: 499, line: '2' },
+      ], fixtureStations, [])
+      const route = fixture.getShortestPath(fixtureStations[from]!, fixtureStations[to]!)
+      expect(route.distance).to.equal(499)
+      expect(route.duration).to.equal(duration)
+    })
+
+    it.each([
       [228, 207, 176, 300, 5],
       [207, 228, 176, 300, 5],
       [151, 263, 86, 250, 4],
