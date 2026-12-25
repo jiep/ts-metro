@@ -4,7 +4,7 @@
     .flex-row.flex.mr-4
       span.text-left.antialiased.text-gray-800 {{station.name}}
     .flex.items-center.flex.flex-nowrap.overflow-auto
-      LineBadge(v-if="!transfer"
+      LineBadge(v-if="!transfer && currentLine"
         :bgColor="lines.get(currentLine).bgColor"
         :textColor="lines.get(currentLine).textColor"
         :borderColor="lines.get(currentLine).borderColor"
@@ -22,6 +22,8 @@
           :textColor="lines.get(transfer.toLine).textColor"
           :borderColor="lines.get(transfer.toLine).borderColor"
           :content="transfer.toLine")
+  .text-sm.text-gray-700.border-l-2.border-dotted.border-gray-500.px-4.py-2(v-if="transfer?.walk")
+    | 🚶 Transbordo a pie: {{ transfer.walk.distance }} m, aprox. {{ transfer.walk.walkingMinutes }} min
 </template>
 
 <script lang="ts">
@@ -57,6 +59,10 @@ export default defineComponent({
         return {
           borderImage: `linear-gradient(to bottom, ${fromColor}, ${toColor}) 1`,
         }
+      }
+
+      if (!this.currentLine) {
+        return { borderColor: '#6b7280' }
       }
 
       let currentColor

@@ -147,7 +147,8 @@
     {
         "source": 198,
         "destination": 64,
-        "distance": 746
+        "distance": 746,
+        "line": "1"
     },
     {
         "source": 64,
@@ -257,7 +258,8 @@
     {
         "source": 168,
         "destination": 22,
-        "distance": 633
+        "distance": 633,
+        "line": "3"
     },
     {
         "source": 22,
@@ -402,7 +404,8 @@
     {
         "source": 29,
         "destination": 86,
-        "distance": 396
+        "distance": 396,
+        "line": "4"
     },
     {
         "source": 86,
@@ -612,7 +615,8 @@
     {
         "source": 22,
         "destination": 168,
-        "distance": 579
+        "distance": 579,
+        "line": "6"
     },
     {
         "source": 168,
@@ -652,7 +656,8 @@
     {
         "source": 29,
         "destination": 86,
-        "distance": 395
+        "distance": 395,
+        "line": "6"
     },
     {
         "source": 86,
@@ -1152,7 +1157,8 @@
     {
         "source": 198,
         "destination": 64,
-        "distance": 862
+        "distance": 862,
+        "line": "10"
     },
     {
         "source": 64,
@@ -1573,5 +1579,17 @@
         "source": 269,
         "destination": 93,
         "distance": 3590
+    },
+    {
+        "source": 1,
+        "destination": 94,
+        "distance": 250,
+        "walkingMinutes": 4
+    },
+    {
+        "source": 172,
+        "destination": 199,
+        "distance": 300,
+        "walkingMinutes": 5
     }
 ]

@@ -1,0 +1,6 @@
+[
+    {"station": 176, "lines": ["5", "9"], "distance": 300, "walkingMinutes": 5},
+    {"station": 86, "lines": ["4", "5"], "distance": 250, "walkingMinutes": 4},
+    {"station": 86, "lines": ["4", "6"], "distance": 300, "walkingMinutes": 5},
+    {"station": 86, "lines": ["5", "6"], "distance": 350, "walkingMinutes": 6}
+]
