@@ -117,5 +117,54 @@ describe('Metro Madrid', () => {
       expect(route.distance).to.equal(1297)
       expect(route.duration).to.equal(3)
     })
+
+    it.each([
+      [29, 156, [29, 86, 156]],
+      [156, 29, [156, 86, 29]],
+    ])('stays on line 6 from %i to %i', (from, to, expected) => {
+      const route = metro.getShortestPath(metro.getStationById(from), metro.getStationById(to))
+      expect(route.path.map(step => step.station.getId())).to.deep.equal(expected)
+      expect(route.path.slice(0, -1).map(step => step.segment?.line)).to.deep.equal(['6', '6'])
+      expect(route.path.every(step => step.transfer === null)).to.equal(true)
+      expect(route.distance).to.equal(1318)
+      expect(route.duration).to.equal(3)
+    })
+
+    it('looks ahead when choosing a line after a transfer', () => {
+      const fixtureStations = [
+        new Station(0, 'A', ['1']),
+        new Station(1, 'B', ['1', '4', '6']),
+        new Station(2, 'C', ['4', '6']),
+        new Station(3, 'D', ['6']),
+      ]
+      const fixture = new MetroMadrid([
+        { source: 0, destination: 1, distance: 100 },
+        { source: 1, destination: 2, distance: 100 },
+        { source: 2, destination: 3, distance: 100 },
+      ], fixtureStations, [])
+      const route = fixture.getShortestPath(fixtureStations[0]!, fixtureStations[3]!)
+      expect(route.path.slice(0, -1).map(step => step.segment?.line)).to.deep.equal(['1', '6', '6'])
+      expect(route.path[1].transfer).to.deep.equal({ fromLine: '1', toLine: '6' })
+      expect(route.path[2].transfer).to.equal(null)
+    })
+
+    it('does not look across a walking connection when choosing a line', () => {
+      const fixtureStations = [
+        new Station(0, 'A', ['4', '6']),
+        new Station(1, 'B', ['4', '6']),
+        new Station(2, 'C', ['6']),
+        new Station(3, 'D', ['6']),
+      ]
+      const fixture = new MetroMadrid([
+        { source: 0, destination: 1, distance: 100 },
+        { source: 1, destination: 2, distance: 100, walkingMinutes: 2 },
+        { source: 2, destination: 3, distance: 100 },
+      ], fixtureStations, [])
+      const route = fixture.getShortestPath(fixtureStations[0]!, fixtureStations[3]!)
+      expect(route.path[0].segment?.line).to.equal('4')
+      expect(route.path[1].walk?.to.getId()).to.equal(2)
+      expect(route.path[2].segment?.line).to.equal('6')
+      expect(route.path[2].transfer).to.equal(null)
+    })
   })
 })

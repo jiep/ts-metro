@@ -96,8 +96,23 @@ export default class MetroMadrid extends Metro {
           )
         }
 
-        const line: string =
-          currentLine && commonLines.includes(currentLine) ? currentLine : commonLines[0]!
+        let line: string
+        if (currentLine && commonLines.includes(currentLine)) {
+          line = currentLine
+        } else {
+          let candidates = commonLines
+          for (let j = i + 1; j < stationIds.length - 1; j++) {
+            if (this.walks.has(this.edgeKey(stationIds[j], stationIds[j + 1]))) break
+            const followingLines = this.findCommonLines(
+              this.getStationById(stationIds[j]),
+              this.getStationById(stationIds[j + 1]),
+            )
+            const continuing = candidates.filter((candidate) => followingLines.includes(candidate))
+            if (continuing.length === 0) break
+            candidates = continuing
+          }
+          line = candidates[0]!
+        }
 
         if (currentLine && currentLine !== line) {
           transferInfo = { fromLine: currentLine, toLine: line }
