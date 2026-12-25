@@ -7,6 +7,7 @@ import Line from './Line'
 type Walk = { distance: number; walkingMinutes: number }
 type LongTransfer = Walk & { station: number; lines: string[] }
 type Transfer = { fromLine: string; toLine: string; walk?: Walk }
+type LineChoice = Walk & { line: string; transfers: number; lines: string[] }
 type Step = {
   station: Station
   segment: { line: string; from: Station; to: Station } | null
@@ -68,6 +69,7 @@ export default class MetroMadrid extends Metro {
       source.getId(),
       destination.getId(),
     )
+    const selectedLines = this.selectLines(stationIds)
     const path: Step[] = []
 
     let currentLine: string | null = null
@@ -95,39 +97,11 @@ export default class MetroMadrid extends Metro {
           currentLine = null
           continue
         }
-        const commonLines = this.findCommonLines(currentStation, nextStation)
-        if (commonLines.length === 0) {
-          throw new Error(
-            `No line connects stations ${currentStation.getName()} and ${nextStation.getName()}`,
-          )
-        }
-
-        let line: string
-        if (currentLine && commonLines.includes(currentLine)) {
-          line = currentLine
-        } else {
-          let candidates = commonLines
-          for (let j = i + 1; j < stationIds.length - 1; j++) {
-            if (this.walks.has(this.edgeKey(stationIds[j], stationIds[j + 1]))) break
-            const followingLines = this.findCommonLines(
-              this.getStationById(stationIds[j]),
-              this.getStationById(stationIds[j + 1]),
-            )
-            const continuing = candidates.filter((candidate) => followingLines.includes(candidate))
-            if (continuing.length === 0) break
-            candidates = continuing
-          }
-          line = candidates[0]!
-        }
+        const line = selectedLines[i]!
 
         if (currentLine && currentLine !== line) {
           transferInfo = { fromLine: currentLine, toLine: line }
-          const longTransfer = this.longTransfers.find(
-            (transfer) =>
-              transfer.station === currentStation.getId() &&
-              transfer.lines.includes(currentLine!) &&
-              transfer.lines.includes(line),
-          )
+          const longTransfer = this.findLongTransfer(currentStation.getId(), currentLine, line)
           if (longTransfer) {
             const walk = {
               distance: longTransfer.distance,
@@ -171,6 +145,69 @@ export default class MetroMadrid extends Metro {
 
   private edgeKey(source: number, destination: number): string {
     return [source, destination].sort((a, b) => a - b).join(':')
+  }
+
+  private selectLines(stationIds: number[]): (string | null)[] {
+    const selected: (string | null)[] = Array(stationIds.length - 1).fill(null)
+    let choices: LineChoice[] = []
+    const best = (a: LineChoice, b: LineChoice): LineChoice => {
+      const difference =
+        a.transfers - b.transfers || a.walkingMinutes - b.walkingMinutes || a.distance - b.distance
+      return difference <= 0 ? a : b
+    }
+
+    for (let i = stationIds.length - 2; i >= 0; i--) {
+      if (this.walks.has(this.edgeKey(stationIds[i]!, stationIds[i + 1]!))) {
+        choices = []
+        continue
+      }
+
+      const current = this.getStationById(stationIds[i]!)
+      const next = this.getStationById(stationIds[i + 1]!)
+      const commonLines = this.findCommonLines(current, next)
+      if (commonLines.length === 0) {
+        throw new Error(`No line connects stations ${current.getName()} and ${next.getName()}`)
+      }
+
+      choices = commonLines.map((line) => {
+        if (choices.length === 0) {
+          return { line, transfers: 0, walkingMinutes: 0, distance: 0, lines: [line] }
+        }
+        return choices
+          .map((choice) => {
+            const changing = line !== choice.line
+            const walk = changing
+              ? this.findLongTransfer(next.getId(), line, choice.line)
+              : undefined
+            return {
+              line,
+              transfers: choice.transfers + Number(changing),
+              walkingMinutes: choice.walkingMinutes + (walk?.walkingMinutes ?? 0),
+              distance: choice.distance + (walk?.distance ?? 0),
+              lines: [line, ...choice.lines],
+            }
+          })
+          .reduce(best)
+      })
+      const bestLines = choices.reduce(best).lines
+      bestLines.forEach((line, offset) => {
+        selected[i + offset] = line
+      })
+    }
+    return selected
+  }
+
+  private findLongTransfer(
+    station: number,
+    fromLine: string,
+    toLine: string,
+  ): LongTransfer | undefined {
+    return this.longTransfers.find(
+      (transfer) =>
+        transfer.station === station &&
+        transfer.lines.includes(fromLine) &&
+        transfer.lines.includes(toLine),
+    )
   }
 
   private findCommonLines(station1: Station, station2: Station): Array<string> {

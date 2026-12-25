@@ -155,6 +155,19 @@ describe('Metro Madrid', () => {
       expect(route.duration).to.equal(3)
     })
 
+    it.each([
+      [209, 156, [209, 29, 86, 156], ['4', '6', '6'], '4', '6'],
+      [156, 209, [156, 86, 29, 209], ['6', '6', '4'], '6', '4'],
+    ])('avoids the long transfer at Diego de León from %i to %i', (from, to, expected, routeLines, fromLine, toLine) => {
+      const route = metro.getShortestPath(metro.getStationById(from), metro.getStationById(to))
+      expect(route.path.map(step => step.station.getId())).to.deep.equal(expected)
+      expect(route.path.slice(0, -1).map(step => step.segment?.line)).to.deep.equal(routeLines)
+      expect(route.path.find(step => step.station.getId() === 29)?.transfer).to.deep.equal({ fromLine, toLine })
+      expect(route.path.find(step => step.station.getId() === 86)?.transfer).to.equal(null)
+      expect(route.distance).to.equal(2245)
+      expect(route.duration).to.equal(5)
+    })
+
     it('looks ahead when choosing a line after a transfer', () => {
       const fixtureStations = [
         new Station(0, 'A', ['1']),
@@ -171,6 +184,36 @@ describe('Metro Madrid', () => {
       expect(route.path.slice(0, -1).map(step => step.segment?.line)).to.deep.equal(['1', '6', '6'])
       expect(route.path[1].transfer).to.deep.equal({ fromLine: '1', toLine: '6' })
       expect(route.path[2].transfer).to.equal(null)
+    })
+
+    it('minimizes the total walking cost across multiple transfers', () => {
+      const fixtureStations = [
+        new Station(0, 'A', ['1']),
+        new Station(1, 'B', ['1', '4', '6']),
+        new Station(2, 'C', ['4', '6']),
+        new Station(3, 'D', ['4', '6', '9']),
+        new Station(4, 'E', ['9']),
+      ]
+      const fixture = new MetroMadrid([
+        { source: 0, destination: 1, distance: 100 },
+        { source: 1, destination: 2, distance: 100 },
+        { source: 2, destination: 3, distance: 100 },
+        { source: 3, destination: 4, distance: 100 },
+      ], fixtureStations, [], [
+        { station: 1, lines: ['1', '4'], distance: 100, walkingMinutes: 1 },
+        { station: 1, lines: ['1', '6'], distance: 300, walkingMinutes: 3 },
+        { station: 3, lines: ['4', '9'], distance: 500, walkingMinutes: 5 },
+        { station: 3, lines: ['6', '9'], distance: 100, walkingMinutes: 1 },
+      ])
+      for (const [from, to, expected] of [
+        [0, 4, ['1', '6', '6', '9']],
+        [4, 0, ['9', '6', '6', '1']],
+      ] as const) {
+        const route = fixture.getShortestPath(fixtureStations[from]!, fixtureStations[to]!)
+        expect(route.path.slice(0, -1).map(step => step.segment?.line)).to.deep.equal(expected)
+        expect(route.distance).to.equal(800)
+        expect(route.duration).to.equal(5)
+      }
     })
 
     it('does not look across a walking connection when choosing a line', () => {
