@@ -37,7 +37,7 @@
     "postcss": "8.5.35",
     "prettier": "3.10.3",
     "pug": "3.0.4",
-    "tailwindcss": "4.3.3",
+    "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "vite": "8.4.6",
     "vite-plugin-pwa": "2.0.0",
